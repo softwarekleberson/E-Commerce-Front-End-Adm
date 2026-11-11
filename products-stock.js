@@ -35,8 +35,15 @@
     };
     async function loadCollection(path, token) {
         const response = await fetch(`${API}${path}`, { headers: { Accept: "application/json", Authorization: `Bearer ${token}` } });
-        if (!response.ok) throw new Error(`${path} returned HTTP ${response.status}.`);
         const text = await response.text();
+        if (!response.ok) {
+            let detail = text;
+            try {
+                const payload = JSON.parse(text);
+                detail = payload.message || payload.error || payload.detail || text;
+            } catch { /* The response body may be plain text. */ }
+            throw new Error(`${path} returned HTTP ${response.status}${detail ? `: ${detail}` : ""}`);
+        }
         if (!text) return [];
         return unwrap(JSON.parse(text));
     }
@@ -69,10 +76,12 @@
         feedback.textContent = "";
         body.innerHTML = '<tr><td class="loading" colspan="8">Loading products and inventory…</td></tr>';
         try {
-            const [products, stocks] = await Promise.all([
-                loadCollection("/adm/product", token),
+            const [activeProducts, inactiveProducts, stocks] = await Promise.all([
+                loadCollection("/adm/product?size=100", token),
+                loadCollection("/adm/product/inactive?size=100", token),
                 loadCollection("/adm/stock", token)
             ]);
+            const products = [...activeProducts, ...inactiveProducts];
             const stocksByProduct = new Map();
             stocks.forEach(stock => {
                 const id = productId(stock);
@@ -88,14 +97,16 @@
                 const available = allStocks.reduce((sum, stock) => sum + numeric(get(stock, "quantityAvailable", "quantity_available", "availableQuantity", "available", "quantity")), 0);
                 const total = allStocks.reduce((sum, stock) => sum + numeric(get(stock, "totalQuantity", "total_quantity", "quantity", "stockQuantity")), 0);
                 const firstStock = allStocks[0] || {};
+                const inputs = get(firstStock, "productInputs", "inputs") || [];
+                const latestInput = Array.isArray(inputs) ? inputs[inputs.length - 1] || {} : inputs;
                 return {
                     id, name: get(product, "name", "productName") || "Unnamed product",
                     type: get(product, "product_type", "productType", "type") || "—",
                     category: get(product, "category", "categoryBook", "categoryBoock") || "—",
                     price: get(product, "price", "sellingPrice"), currency: get(product, "typeCoin", "type_coin", "currency"),
                     available: Math.max(0, available), total: Math.max(0, total),
-                    supplier: get(firstStock, "supplier") || "—",
-                    quality: get(firstStock, "productQuality", "product_quality") || "—"
+                    supplier: get(latestInput, "supplier") || get(firstStock, "supplier") || "—",
+                    quality: get(latestInput, "productQuality", "product_quality") || get(firstStock, "productQuality", "product_quality") || "—"
                 };
             });
             document.getElementById("product-count").textContent = products.length.toLocaleString();
