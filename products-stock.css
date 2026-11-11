@@ -1,0 +1,45 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+:root { font-family: 'DM Sans', sans-serif; color: #202a23; background: #f4f6f3; --green: #286246; --muted: #7b847d; --line: #e7ebe6; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 12% 2%, #e5eee6 0, transparent 35%), #f5f6f4; }
+.shell { width: min(1380px, calc(100% - 56px)); margin: auto; padding: 26px 0 60px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; padding-bottom: 22px; border-bottom: 1px solid #e1e6e0; }
+.back { color: #3f5548; font-size: 13px; font-weight: 600; text-decoration: none; }
+.brand { color: #203d34; font: 800 20px 'Manrope', sans-serif; letter-spacing: -.7px; }
+.brand span { color: #d47742; }
+.page-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin: 40px 0 25px; }
+.eyebrow { margin: 0 0 9px; color: #78857b; font-size: 10px; font-weight: 700; letter-spacing: .15em; }
+h1, h2, p { margin-top: 0; }
+h1 { margin-bottom: 8px; font: 700 clamp(28px, 4vw, 38px)/1.2 'Manrope', sans-serif; letter-spacing: -.045em; }
+.subtitle { margin-bottom: 0; color: var(--muted); font-size: 14px; }
+.refresh { height: 40px; padding: 0 15px; border: 1px solid #dbe3dc; border-radius: 8px; background: #fff; color: #395744; font: 600 12px 'DM Sans', sans-serif; cursor: pointer; }
+.refresh:hover { background: #f3f7f3; border-color: #b8cbbb; }
+.refresh span { margin-right: 5px; font-size: 17px; vertical-align: -1px; }
+.summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+.metric { display: grid; gap: 10px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 11px; background: #fff; box-shadow: 0 5px 20px #273a2b08; }
+.metric span { color: #838d85; font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.metric strong { color: #24392c; font: 700 26px 'Manrope', sans-serif; }
+.table-card { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 8px 26px #273a2b08; }
+.table-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 21px 22px; }
+h2 { margin: 0; font: 700 16px 'Manrope', sans-serif; }
+.table-toolbar p { margin: 5px 0 0; color: #89918a; font-size: 11px; }
+.search { display: flex; align-items: center; gap: 8px; width: min(290px, 40%); height: 38px; padding: 0 11px; border: 1px solid #e0e6e0; border-radius: 7px; color: #819087; }
+.search span { font-size: 20px; }
+.search input { width: 100%; border: 0; outline: 0; color: #39443b; background: transparent; font: 12px 'DM Sans', sans-serif; }
+.search input::placeholder { color: #a5aca6; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; min-width: 880px; border-collapse: collapse; text-align: left; }
+thead { background: #f7f9f7; }
+th { padding: 12px 15px; color: #818b83; font-size: 9px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; white-space: nowrap; }
+td { padding: 14px 15px; border-top: 1px solid #edf0ed; color: #505c52; font-size: 12px; white-space: nowrap; }
+tbody tr:hover { background: #fbfcfb; }
+td:first-child { color: #25392c; font-weight: 600; }
+.product-id { display: block; max-width: 190px; margin-top: 4px; overflow: hidden; color: #9aa39b; font-size: 10px; font-weight: 400; text-overflow: ellipsis; }
+.stock-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 20px; background: #edf5ef; color: #356444; font-size: 11px; font-weight: 700; }
+.stock-pill::before { width: 6px; height: 6px; border-radius: 50%; background: #5c9a6b; content: ''; }
+.stock-pill.empty { background: #fff1ed; color: #a34d3f; }
+.stock-pill.empty::before { background: #d06d5e; }
+.loading, .empty { height: 100px; color: #8c958e; text-align: center; }
+.feedback { padding: 0 22px; color: #a0473b; font-size: 12px; }
+.feedback:not(:empty) { padding-bottom: 18px; }
+@media (max-width: 650px) { .shell { width: calc(100% - 32px); padding-top: 18px; } .page-heading { align-items: start; margin-top: 30px; } .summary { gap: 8px; } .metric { padding: 14px 12px; } .metric strong { font-size: 21px; } .metric span { font-size: 8px; } .table-toolbar { align-items: stretch; flex-direction: column; padding: 18px; } .search { width: 100%; } }

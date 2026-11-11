@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products &amp; Inventory | Hatchards</title>
+    <link rel="stylesheet" href="products-stock.css">
+    <script>if (!localStorage.getItem("token")) window.location.href = "login.html";</script>
+</head>
+<body>
+<main class="shell">
+    <header class="topbar">
+        <a href="index.html" class="back">← Admin dashboard</a>
+        <span class="brand">Hatchards<span>.</span></span>
+    </header>
+    <section class="page-heading">
+        <div><p class="eyebrow">CATALOG MANAGEMENT</p><h1>Products &amp; inventory</h1><p class="subtitle">Product details and stock levels, all in one place.</p></div>
+        <button id="refresh" class="refresh" type="button"><span aria-hidden="true">↻</span> Refresh</button>
+    </section>
+    <section class="summary" aria-label="Inventory summary">
+        <article class="metric"><span>PRODUCTS</span><strong id="product-count">—</strong></article>
+        <article class="metric"><span>TOTAL UNITS</span><strong id="unit-count">—</strong></article>
+        <article class="metric"><span>OUT OF STOCK</span><strong id="empty-count">—</strong></article>
+    </section>
+    <section class="table-card">
+        <div class="table-toolbar">
+            <div><h2>Product list</h2><p id="result-count">Loading products and inventory…</p></div>
+            <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search products…" aria-label="Search products"></label>
+        </div>
+        <div class="table-scroll"><table>
+            <thead><tr><th>Product</th><th>Type</th><th>Category</th><th>Price</th><th>Available</th><th>Total stock</th><th>Supplier</th><th>Quality</th></tr></thead>
+            <tbody id="products-body"><tr><td class="loading" colspan="8">Loading products and inventory…</td></tr></tbody>
+        </table></div>
+        <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+    </section>
+</main>
+<script src="products-stock.js"></script>
+</body>
+</html>
