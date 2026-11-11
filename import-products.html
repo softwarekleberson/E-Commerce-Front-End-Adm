@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="import-products.css">
+    <title>Import Products</title>
+    <script>
+        if (!localStorage.getItem("token")) window.location.href = "login.html";
+    </script>
+</head>
+<body>
+<main class="page-shell">
+    <header class="page-header">
+        <a class="back" href="index.html"><span aria-hidden="true">←</span> Admin dashboard</a>
+        <span class="header-tag">CATALOG &amp; INVENTORY</span>
+    </header>
+    <section class="import-layout">
+        <div class="intro">
+            <div class="eyebrow"><span></span> IMPORT WORKFLOW</div>
+            <h1>Build your catalog <em>in bulk.</em></h1>
+            <p class="lead">Upload products and their initial inventory from an Excel workbook, then review everything before confirming.</p>
+            <div class="steps" aria-label="Import steps">
+                <div class="step"><span>01</span><div><strong>Select</strong><small>Choose your Excel workbook</small></div></div>
+                <div class="step"><span>02</span><div><strong>Review</strong><small>Check the imported items</small></div></div>
+                <div class="step"><span>03</span><div><strong>Import</strong><small>Sign in and confirm</small></div></div>
+            </div>
+            <div class="security-note"><span aria-hidden="true">✓</span><p><strong>Secure access</strong><br>Your password is only used to authenticate this operation.</p></div>
+        </div>
+
+        <section class="import-panel" aria-labelledby="form-title">
+            <div class="panel-heading"><div class="file-mark" aria-hidden="true">XLS</div><div><span class="panel-kicker">NEW IMPORT</span><h2 id="form-title">Import details</h2></div></div>
+            <p class="panel-description">Choose a workbook and enter your administrator credentials.</p>
+            <form id="import-form">
+                <label for="workbook">Product workbook</label>
+                <div class="file-field"><input id="workbook" type="file" accept=".xlsx,.xls" required><small>Excel .xlsx or .xls</small></div>
+                <div id="preview" class="preview" aria-live="polite"></div>
+                <div class="form-divider"><span>Administrator sign-in</span></div>
+                <label for="email">Administrator email</label>
+                <input id="email" type="email" autocomplete="username" placeholder="name@company.com" required>
+                <label for="password">Password</label>
+                <input id="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+                <button id="submit" type="submit" disabled><span>Validate workbook</span><b aria-hidden="true">→</b></button>
+            </form>
+            <div id="status" class="status" role="status" aria-live="polite"></div>
+            <p class="panel-footnote"><span aria-hidden="true">ⓘ</span> This import creates records in the API. Review the preview before confirming.</p>
+        </section>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="import-products.js"></script>
+</body>
+</html>

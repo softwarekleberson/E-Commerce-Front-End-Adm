@@ -119,6 +119,19 @@ Ou, conforme indicado no arquivo `como rodar o teste.txt`:
 npx playwright test --headed
 ```
 
+## Importar produtos e estoque da planilha
+
+O script `import_products.py` lê as abas `tb_product`, `tb_book`, `tb_toy`, `tb_bag`, `tb_stock`, `tb_stock_input` e `tb_midia`. Ele valida as relações e quantidades antes de enviar cada produto e sua entrada inicial de estoque para a API.
+
+Também é possível iniciar a rotina pelo painel: abra `Import Products`, selecione a planilha `.xlsx`, confira a prévia e informe o e-mail e a senha do administrador para autenticar. A leitura do Excel usa SheetJS carregado do CDN jsDelivr, portanto essa tela precisa de acesso à internet. As credenciais são enviadas diretamente à API de login; a senha não é salva no navegador e o token dessa operação não é gravado no `localStorage`. Em caso de falha durante a criação, confira os registros na API antes de tentar novamente, pois parte da importação pode já ter sido concluída.
+
+1. Deixe o backend disponível em `http://localhost:8080` ou defina `API_BASE_URL` com a URL da API.
+2. Instale o leitor de planilhas, caso necessário: `python -m pip install openpyxl`.
+3. Execute `python import_products.py /caminho/para/produtos.xlsx` (sem argumento, o script procura `../produtos.xlsx`).
+4. Confira a lista e digite `IMPORT` para confirmar. Depois informe o e-mail e a senha do administrador; a senha é solicitada sem aparecer na tela.
+
+O script cria os registros na API real e deve ser executado uma única vez por planilha. Se ocorrer erro no meio da importação, confira os produtos já criados antes de executar de novo para evitar duplicatas. A API de cadastro precisa retornar o ID do produto criado para o script registrar o estoque associado.
+
 ## Observações importantes
 
 - A configuração dos testes usa `http://127.0.0.1:4173` como base URL.
