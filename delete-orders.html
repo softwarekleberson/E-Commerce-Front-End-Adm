@@ -1,31 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="shortcut icon" href="imagem/fiveicon.jpeg" type="image/x-icon">
     <link rel="stylesheet" href="/css-global/form.css">
-    <title>Delete Orders</title>
+    <title>Cart Reservation Timeout</title>
 </head>
 
 <body>
 
     <form id="form">
         <fieldset>
-            <legend>Enter the number of days after which unpaid orders will be deleted.</legend>
+            <legend>Configure how long products can remain reserved in a customer's cart.</legend>
 
             <div class="form-group">
-                <label for="dias">Number of days for deletion</label>
-                <input type="number" id="dias" name="dias" min="1" required>
+                <label for="minutes">Maximum reservation time (minutes)</label>
+                <input type="number" id="minutes" name="minutes" min="1" step="1" required>
             </div>
 
-            <button type="submit">Submit</button>
-            <button type="reset">Clear</button>
+            <p id="status" role="status" aria-live="polite"></p>
+            <button type="submit" id="save-timeout">Save</button>
+            <button type="reset" id="reset-timeout">Reset</button>
         </fieldset>
     </form>
 
-    <script src="excluir-pedidos-carrinho/js/excluir-pedidos.js"></script>
+    <script src="cart-reservation-timeout/index.js"></script>
 
 </body>
 
