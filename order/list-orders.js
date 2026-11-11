@@ -76,10 +76,22 @@ function getStatusBadge(status) {
     return `<span style="display:inline-block;padding:4px 8px;border-radius:999px;color:#fff;background:${safeStatus.color};font-weight:600;">${safeStatus.label}</span>`;
 }
 
+function getOrderItems(order) {
+    const items = order.itens
+        ?? order.items
+        ?? order.orderItems
+        ?? order.orderItens
+        ?? order.order_itens
+        ?? order.products
+        ?? [];
+
+    return Array.isArray(items) ? items : [];
+}
+
 function createOrderRow(order) {
     const tr = document.createElement("tr");
     const normalizedCurrency = normalizeCurrencyCode(order.currency ?? "BRL");
-    const itens = order.itens ?? order.items ?? [];
+    const itens = getOrderItems(order);
     const statusValue = order.orderStatus ?? order.status ?? "PENDING";
 
     tr.innerHTML = `
