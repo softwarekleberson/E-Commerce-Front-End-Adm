@@ -1,4 +1,3 @@
-const { test, expect } = require('@playwright/test');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -18,7 +17,7 @@ function readEnvFile() {
   return Object.fromEntries(entries);
 }
 
-async function loginAsAdmin(page) {
+async function loginAsAdmin(page, expect) {
   const env = readEnvFile();
   expect(env.ADMIN_EMAIL, 'ADMIN_EMAIL must be set in .env').toBeTruthy();
   expect(env.ADMIN_PASSWORD, 'ADMIN_PASSWORD must be set in .env').toBeTruthy();
@@ -38,9 +37,8 @@ function waitForDashboardResponse(page) {
   );
 }
 
-test('loads dashboard data for every category from November 2025 to November 2026', async ({ page }) => {
-  test.setTimeout(180_000);
-  await loginAsAdmin(page);
+async function openDashboardWithPeriod(page, expect) {
+  await loginAsAdmin(page, expect);
 
   const initialResponsePromise = waitForDashboardResponse(page);
   await page.goto('/dashboard.html');
@@ -52,42 +50,48 @@ test('loads dashboard data for every category from November 2025 to November 202
 
   const categorySelect = page.locator('#category');
   await expect.poll(() => categorySelect.locator('option').count()).toBeGreaterThan(1);
-  const categories = await categorySelect.locator('option').evaluateAll((options) =>
-    options.map((option) => option.value).filter((value) => value !== 'all')
-  );
-  expect(categories, 'The dashboard did not load any categories').not.toHaveLength(0);
 
   await page.getByLabel('Start date').fill('2025-11-25');
   await page.getByLabel('End date').fill('2026-11-26');
   await page.waitForTimeout(3000);
 
-  for (const category of [...categories, 'all']) {
-    await categorySelect.selectOption(category);
-    const responsePromise = waitForDashboardResponse(page);
-    await page.getByRole('button', { name: 'Apply filters' }).click();
-    const response = await responsePromise;
+  return categorySelect;
+}
 
-    expect(
-      response.ok(),
-      `Dashboard request for category "${category}" failed (${response.status()}): ${response.url()}`
-    ).toBeTruthy();
-
-    const requestUrl = new URL(response.url());
-    expect(requestUrl.searchParams.get('startDate')).toBe('2025-11-25');
-    expect(requestUrl.searchParams.get('endDate')).toBe('2026-11-26');
-    if (category === 'all') {
-      expect(requestUrl.searchParams.has('category')).toBe(false);
-    } else {
-      expect(requestUrl.searchParams.get('category')).toBe(category);
-    }
-
-    await page.waitForTimeout(3000);
-    if (category === 'all') {
-      const chartPaths = page.locator('#chart-series path');
-      await expect(chartPaths.first()).toBeVisible();
-      await expect.poll(async () => chartPaths.evaluateAll((paths) =>
-        paths.some((chartPath) => /\bL\b/.test(chartPath.getAttribute('d') || ''))
-      )).toBe(true);
-    }
+async function applyCategoryAndValidate(page, expect, categorySelect, category) {
+  let selectedCategory = category;
+  if (category !== 'all') {
+    const availableValues = await categorySelect.locator('option').evaluateAll((options) =>
+      options.map((option) => option.value).filter((value) => value !== 'all')
+    );
+    selectedCategory = availableValues.find((value) =>
+      category.aliases.includes(value.toLowerCase())
+    );
+    expect(selectedCategory, `Category "${category.name}" was not loaded in the dashboard`).toBeTruthy();
   }
-});
+
+  await categorySelect.selectOption(selectedCategory);
+  const responsePromise = waitForDashboardResponse(page);
+  await page.getByRole('button', { name: 'Apply filters' }).click();
+  const response = await responsePromise;
+
+  expect(
+    response.ok(),
+    `Dashboard request for category "${typeof category === 'string' ? category : category.name}" failed (${response.status()}): ${response.url()}`
+  ).toBeTruthy();
+
+  const requestUrl = new URL(response.url());
+  expect(requestUrl.searchParams.get('startDate')).toBe('2025-11-25');
+  expect(requestUrl.searchParams.get('endDate')).toBe('2026-11-26');
+  if (category === 'all') {
+    expect(requestUrl.searchParams.has('category')).toBe(false);
+  } else {
+    expect(requestUrl.searchParams.get('category')).toBe(selectedCategory);
+  }
+  await page.waitForTimeout(3000);
+}
+
+module.exports = {
+  openDashboardWithPeriod,
+  applyCategoryAndValidate,
+};
