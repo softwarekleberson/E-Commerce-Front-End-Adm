@@ -3,8 +3,14 @@ const filterActiveBtn = document.getElementById("filter-active");
 const filterInactiveBtn = document.getElementById("filter-inactive");
 const filterAllBtn = document.getElementById("filter-all");
 const searchInput = document.getElementById("search");
+const paginationElement = document.getElementById("pagination");
+const PAGE_SIZE = 50;
 
 let allCustomers = []; // Armazena a lista de clientes extraída do "content"
+let currentPage = 0;
+let totalPages = 1;
+let totalItems;
+let activeFilter = "all";
 
 function formatDate(dateString) {
     const date = new Date(dateString);
@@ -49,7 +55,7 @@ async function loadCustomers() {
     }
 
     try {
-        const response = await fetch("http://localhost:8080/adm", {
+        const response = await fetch(`http://localhost:8080/adm?page=${currentPage}&size=${PAGE_SIZE}`, {
             headers: {
                 "Authorization": `Bearer ${token}`
             }
@@ -62,40 +68,56 @@ async function loadCustomers() {
         const data = await response.json();
         
         // CORREÇÃO AQUI: Extraindo o array de dentro da propriedade 'content'
-        allCustomers = data.content || []; 
+        allCustomers = Array.isArray(data) ? data : data.content || [];
+        totalPages = window.getPageCount(data, allCustomers, currentPage, PAGE_SIZE);
+        totalItems = window.getItemCount(data);
         
-        renderCustomers(allCustomers);
+        renderFilteredCustomers();
+        window.renderPagination(paginationElement, currentPage, totalPages, page => {
+            currentPage = page;
+            loadCustomers();
+        }, totalItems);
     } catch (error) {
         console.error("Error loading customers:", error);
         tableBody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-red-500">Error loading customers</td></tr>`;
+        paginationElement?.replaceChildren();
     }
 }
 
-// 🔍 Filtros
+function renderFilteredCustomers() {
+    let customers = allCustomers;
+    if (activeFilter === "active") {
+        customers = customers.filter(customer => customer.systemClientStatus === true);
+    } else if (activeFilter === "inactive") {
+        customers = customers.filter(customer => customer.systemClientStatus === false);
+    }
+
+    const query = searchInput.value.toLowerCase();
+    if (query) {
+        customers = customers.filter(customer =>
+            customer.name.toLowerCase().includes(query) ||
+            customer.email.email.toLowerCase().includes(query) ||
+            customer.phone.phone.includes(query)
+        );
+    }
+    renderCustomers(customers);
+}
+
 filterActiveBtn.addEventListener("click", () => {
-    const activeCustomers = allCustomers.filter(c => c.systemClientStatus === true);
-    renderCustomers(activeCustomers);
+    activeFilter = "active";
+    renderFilteredCustomers();
 });
-
 filterInactiveBtn.addEventListener("click", () => {
-    const inactiveCustomers = allCustomers.filter(c => c.systemClientStatus === false);
-    renderCustomers(inactiveCustomers);
+    activeFilter = "inactive";
+    renderFilteredCustomers();
 });
-
 filterAllBtn.addEventListener("click", () => {
-    renderCustomers(allCustomers);
+    activeFilter = "all";
+    renderFilteredCustomers();
 });
 
 // 🔎 Busca dinâmica
-searchInput.addEventListener("input", () => {
-    const query = searchInput.value.toLowerCase();
-    const filtered = allCustomers.filter(c =>
-        c.name.toLowerCase().includes(query) ||
-        c.email.email.toLowerCase().includes(query) ||
-        c.phone.phone.includes(query)
-    );
-    renderCustomers(filtered);
-});
+searchInput.addEventListener("input", renderFilteredCustomers);
 
 // 🚀 Inicializa
 window.addEventListener("DOMContentLoaded", loadCustomers);

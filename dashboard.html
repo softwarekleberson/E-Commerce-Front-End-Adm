@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sales Dashboard | Hatchards</title>
+    <link rel="stylesheet" href="pagination.css">
     <style>
         :root {
             --ink: #17231f;
@@ -147,10 +148,11 @@
                 </section>
             </div>
 
-            <section class="panel table-panel"><div class="panel-heading"><div><h2>Recent orders</h2><p class="panel-subtitle">Track the most recent sales</p></div></div><table><thead><tr><th>Order</th><th>Customer</th><th>Category</th><th>Date</th><th>Value</th><th>Status</th></tr></thead><tbody id="orders-list"></tbody></table></section>
+            <section class="panel table-panel"><div class="panel-heading"><div><h2>Recent orders</h2><p class="panel-subtitle">Track the most recent sales</p></div></div><table><thead><tr><th>Order</th><th>Customer</th><th>Category</th><th>Date</th><th>Value</th><th>Status</th></tr></thead><tbody id="orders-list"></tbody></table><div id="orders-pagination"></div></section>
         </main>
     </div>
 
+    <script src="pagination.js"></script>
     <script>
         const apiUrl = 'http://localhost:8080/adm/dashboard/sales';
         const money = value => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -161,6 +163,9 @@
         const categorySelect = document.getElementById('category');
         const feedback = document.getElementById('feedback');
         const svgNamespace = 'http://www.w3.org/2000/svg';
+        const ordersPageSize = 50;
+        let recentOrders = [];
+        let ordersPage = 0;
 
         function formatCategory(value) {
             const raw = String(value || '-');
@@ -293,7 +298,9 @@
         function renderOrders(orders) {
             const body = document.getElementById('orders-list');
             body.replaceChildren();
-            (orders || []).forEach(order => {
+            const pageCount = Math.max(1, Math.ceil(orders.length / ordersPageSize));
+            ordersPage = Math.min(ordersPage, pageCount - 1);
+            orders.slice(ordersPage * ordersPageSize, (ordersPage + 1) * ordersPageSize).forEach(order => {
                 const row = document.createElement('tr');
                 const cells = [
                     valueFrom(order, ['orderId', 'id', 'code', 'number']),
@@ -311,6 +318,10 @@
                 });
                 body.append(row);
             });
+            window.renderPagination(document.getElementById('orders-pagination'), ordersPage, pageCount, page => {
+                ordersPage = page;
+                renderOrders(recentOrders);
+            }, orders.length);
         }
 
         async function loadDashboard() {
@@ -360,7 +371,8 @@
                 document.getElementById('period-label').textContent = `${formatDate(dashboard.startDate)} a ${formatDate(dashboard.endDate)}`;
                 renderChart(dashboard.salesEvolution);
                 renderCategories(dashboard.categoryRevenue, Number(dashboard.totalSales || 0));
-                const recentOrders = dashboard.recentOrders || [];
+                recentOrders = dashboard.recentOrders || [];
+                ordersPage = 0;
                 renderOrders(recentOrders);
                 feedback.textContent = Number(dashboard.totalOrders || 0) === 0 && recentOrders.length > 0
                     ? 'Há pedidos no período, mas nenhum está pago para compor o faturamento.'

@@ -4,7 +4,10 @@
     const feedback = document.getElementById("feedback");
     const search = document.getElementById("search");
     const refreshButton = document.getElementById("refresh");
+    const pagination = document.getElementById("pagination");
+    const PAGE_SIZE = 50;
     let rows = [];
+    let currentPage = 0;
 
     const escapeHtml = value => String(value ?? "—").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
     const get = (object, ...keys) => {
@@ -33,8 +36,13 @@
         try { return new Intl.NumberFormat(undefined, { style: "currency", currency: currency || "USD" }).format(amount); }
         catch { return `${amount.toFixed(2)} ${currency || ""}`.trim(); }
     };
-    async function loadCollection(path, token) {
-        const response = await fetch(`${API}${path}`, { headers: { Accept: "application/json", Authorization: `Bearer ${token}` } });
+    async function loadCollection(path, token, page) {
+        const url = new URL(`${API}${path}`);
+        if (page !== undefined) {
+            url.searchParams.set("page", String(page));
+            url.searchParams.set("size", String(PAGE_SIZE));
+        }
+        const response = await fetch(url, { headers: { Accept: "application/json", Authorization: `Bearer ${token}` } });
         const text = await response.text();
         if (!response.ok) {
             let detail = text;
@@ -44,29 +52,59 @@
             } catch { /* The response body may be plain text. */ }
             throw new Error(`${path} returned HTTP ${response.status}${detail ? `: ${detail}` : ""}`);
         }
-        if (!text) return [];
-        return unwrap(JSON.parse(text));
+        const data = text ? JSON.parse(text) : [];
+        return { items: unwrap(data), data };
+    }
+    async function loadAllProducts(path, token) {
+        const items = [];
+        const seen = new Set();
+        let page = 0;
+        while (true) {
+            const result = await loadCollection(path, token, page);
+            const newItems = result.items.filter(item => {
+                const id = productId(item);
+                const key = id || JSON.stringify(item);
+                if (seen.has(key)) return false;
+                seen.add(key);
+                return true;
+            });
+            items.push(...newItems);
+
+            if (result.data?.last === true ||
+                (Number.isFinite(result.data?.totalPages) && page + 1 >= result.data.totalPages) ||
+                result.items.length < PAGE_SIZE ||
+                newItems.length === 0) {
+                return items;
+            }
+            page += 1;
+        }
     }
     function render() {
         const term = search.value.trim().toLowerCase();
         const filtered = rows.filter(row => [row.name, row.id, row.type, row.category, row.supplier, row.quality].some(value => String(value ?? "").toLowerCase().includes(term)));
         document.getElementById("result-count").textContent = `${filtered.length} of ${rows.length} products`;
+        const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+        currentPage = Math.min(currentPage, totalPages - 1);
         if (!filtered.length) {
             body.innerHTML = `<tr><td class="empty" colspan="8">${rows.length ? "No products match your search." : "No products found."}</td></tr>`;
-            return;
+        } else {
+            body.innerHTML = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE).map(row => {
+                const empty = row.available <= 0;
+                return `<tr>
+                    <td>${escapeHtml(row.name)}<span class="product-id">${escapeHtml(row.id)}</span></td>
+                    <td>${escapeHtml(row.type)}</td>
+                    <td>${escapeHtml(row.category)}</td>
+                    <td>${escapeHtml(money(row.price, row.currency))}</td>
+                    <td><span class="stock-pill${empty ? " empty" : ""}">${escapeHtml(row.available)}</span></td>
+                    <td>${escapeHtml(row.total)}</td>
+                    <td>${escapeHtml(row.supplier)}</td>
+                </tr>`;
+            }).join("");
         }
-        body.innerHTML = filtered.map(row => {
-            const empty = row.available <= 0;
-            return `<tr>
-                <td>${escapeHtml(row.name)}<span class="product-id">${escapeHtml(row.id)}</span></td>
-                <td>${escapeHtml(row.type)}</td>
-                <td>${escapeHtml(row.category)}</td>
-                <td>${escapeHtml(money(row.price, row.currency))}</td>
-                <td><span class="stock-pill${empty ? " empty" : ""}">${escapeHtml(row.available)}</span></td>
-                <td>${escapeHtml(row.total)}</td>
-                <td>${escapeHtml(row.supplier)}</td>
-            </tr>`;
-        }).join("");
+        window.renderPagination(pagination, currentPage, totalPages, page => {
+            currentPage = page;
+            render();
+        }, filtered.length);
     }
     async function load() {
         const token = localStorage.getItem("token");
@@ -75,12 +113,13 @@
         feedback.textContent = "";
         body.innerHTML = '<tr><td class="loading" colspan="8">Loading products and inventory…</td></tr>';
         try {
-            const [activeProducts, inactiveProducts, stocks] = await Promise.all([
-                loadCollection("/adm/product?size=100", token),
-                loadCollection("/adm/product/inactive?size=100", token),
+            const [activeProducts, inactiveProducts, stockResult] = await Promise.all([
+                loadAllProducts("/adm/product", token),
+                loadAllProducts("/adm/product/inactive", token),
                 loadCollection("/adm/stock", token)
             ]);
             const products = [...activeProducts, ...inactiveProducts];
+            const stocks = stockResult.items;
             const stocksByProduct = new Map();
             stocks.forEach(stock => {
                 const id = productId(stock);
@@ -119,9 +158,13 @@
             document.getElementById("empty-count").textContent = "—";
             body.innerHTML = '<tr><td class="empty" colspan="8">Could not load products and inventory.</td></tr>';
             feedback.textContent = `${error.message} Check that the API provides GET /adm/product and GET /adm/stock for administrators.`;
+            pagination.replaceChildren();
         } finally { refreshButton.disabled = false; }
     }
-    search.addEventListener("input", render);
+    search.addEventListener("input", () => {
+        currentPage = 0;
+        render();
+    });
     refreshButton.addEventListener("click", load);
     load();
 })();

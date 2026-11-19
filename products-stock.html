@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Products &amp; Inventory | Hatchards</title>
     <link rel="stylesheet" href="products-stock.css">
+    <link rel="stylesheet" href="pagination.css">
     <script>if (!localStorage.getItem("token")) window.location.href = "login.html";</script>
 </head>
 <body>
@@ -32,8 +33,10 @@
             <tbody id="products-body"><tr><td class="loading" colspan="8">Loading products and inventory…</td></tr></tbody>
         </table></div>
         <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+        <div id="pagination"></div>
     </section>
 </main>
+<script src="pagination.js"></script>
 <script src="products-stock.js"></script>
 </body>
 </html>

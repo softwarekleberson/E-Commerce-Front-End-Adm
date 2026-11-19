@@ -1,7 +1,12 @@
 const ordersSections = document.getElementById("orders-sections");
 const totalOrdersElement = document.getElementById("total-pedidos");
+const paginationElement = document.getElementById("pagination");
+const PAGE_SIZE = 50;
 
 let allOrders = [];
+let currentPage = 0;
+let totalPages = 1;
+let totalItems;
 
 function normalizeCurrencyCode(currency) {
     const value = String(currency ?? "BRL").trim().toUpperCase();
@@ -169,8 +174,13 @@ function renderOrders(orders) {
     });
 
     if (totalOrdersElement) {
-        totalOrdersElement.innerHTML = `<p>Total Orders: ${orders.length}</p>`;
+        totalOrdersElement.innerHTML = `<p>Total Orders: ${totalItems ?? orders.length}</p>`;
     }
+
+    window.renderPagination(paginationElement, currentPage, totalPages, page => {
+        currentPage = page;
+        loadOrders();
+    }, totalItems);
 }
 
 async function loadOrders() {
@@ -183,7 +193,7 @@ async function loadOrders() {
     }
 
     try {
-        const response = await fetch("http://localhost:8080/adm/orders?page=0&size=10", {
+        const response = await fetch(`http://localhost:8080/adm/orders?page=${currentPage}&size=${PAGE_SIZE}`, {
             method: "GET",
             headers: {
                 Authorization: `Bearer ${token}`,
@@ -200,6 +210,8 @@ async function loadOrders() {
         const payload = Array.isArray(data) ? data : Array.isArray(data?.content) ? data.content : [];
 
         allOrders = payload;
+        totalPages = window.getPageCount(data, payload, currentPage, PAGE_SIZE);
+        totalItems = window.getItemCount(data);
         renderOrders(allOrders);
     } catch (error) {
         console.error("Error loading orders:", error);
@@ -211,6 +223,7 @@ async function loadOrders() {
         if (totalOrdersElement) {
             totalOrdersElement.innerHTML = "<p>Total Orders: 0</p>";
         }
+        paginationElement?.replaceChildren();
     }
 }
 

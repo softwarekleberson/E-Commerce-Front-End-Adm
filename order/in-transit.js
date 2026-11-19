@@ -1,6 +1,11 @@
 const tableBody = document.getElementById("transit-orders-body");
 const totalTransitOrdersElement = document.getElementById("total-transit-orders");
+const paginationElement = document.getElementById("pagination");
 const ITEM_STATUS = "SHIPPED";
+const PAGE_SIZE = 50;
+let currentPage = 0;
+let totalPages = 1;
+let totalItems;
 
 function normalizeCurrencyCode(currency) {
     const value = String(currency ?? "BRL").trim().toUpperCase();
@@ -101,8 +106,13 @@ function renderOrdersInTransit(orders) {
     transitOrders.forEach((order) => tableBody.appendChild(createOrderRow(order)));
 
     if (totalTransitOrdersElement) {
-        totalTransitOrdersElement.innerHTML = `<p>Orders in transit: ${transitOrders.length}</p>`;
+        totalTransitOrdersElement.innerHTML = `<p>Orders in transit: ${totalItems ?? transitOrders.length}</p>`;
     }
+
+    window.renderPagination(paginationElement, currentPage, totalPages, page => {
+        currentPage = page;
+        loadOrdersInTransit();
+    }, totalItems);
 }
 
 async function deliverOrder(button) {
@@ -153,8 +163,8 @@ async function loadOrdersInTransit() {
     try {
         const params = new URLSearchParams({
             status: ITEM_STATUS,
-            page: "0",
-            size: "100"
+            page: String(currentPage),
+            size: String(PAGE_SIZE)
         });
         const response = await fetch(`http://localhost:8080/adm/orders/itens/delivery?${params}`, {
             headers: {
@@ -169,6 +179,8 @@ async function loadOrdersInTransit() {
 
         const data = await response.json();
         const orders = Array.isArray(data) ? data : Array.isArray(data?.content) ? data.content : [];
+        totalPages = window.getPageCount(data, orders, currentPage, PAGE_SIZE);
+        totalItems = window.getItemCount(data);
         renderOrdersInTransit(orders);
     } catch (error) {
         console.error("Error loading orders in transit:", error);
@@ -176,6 +188,7 @@ async function loadOrdersInTransit() {
         if (totalTransitOrdersElement) {
             totalTransitOrdersElement.innerHTML = "<p>Orders in transit: 0</p>";
         }
+        paginationElement?.replaceChildren();
     }
 }
 

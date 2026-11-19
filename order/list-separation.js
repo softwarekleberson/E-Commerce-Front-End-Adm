@@ -1,6 +1,11 @@
 const ordersSections = document.getElementById("orders-sections");
 const totalOrdersElement = document.getElementById("total-pedidos");
+const paginationElement = document.getElementById("pagination");
 const ITEM_STATUS = "SEPARATING";
+const PAGE_SIZE = 50;
+let currentPage = 0;
+let totalPages = 1;
+let totalItems;
 
 function normalizeCurrencyCode(currency) {
 	const value = String(currency ?? "BRL").trim().toUpperCase();
@@ -155,8 +160,13 @@ function renderOrders(orders) {
 	}
 
 	if (totalOrdersElement) {
-		totalOrdersElement.innerHTML = `<p>Total Separation: ${orders.length}</p>`;
+		totalOrdersElement.innerHTML = `<p>Total Separation: ${totalItems ?? orders.length}</p>`;
 	}
+
+	window.renderPagination(paginationElement, currentPage, totalPages, page => {
+		currentPage = page;
+		loadSeparationOrders();
+	}, totalItems);
 }
 
 async function loadSeparationOrders() {
@@ -171,8 +181,8 @@ async function loadSeparationOrders() {
 	try {
 		const params = new URLSearchParams({
 			status: ITEM_STATUS,
-			page: "0",
-			size: "100"
+			page: String(currentPage),
+			size: String(PAGE_SIZE)
 		});
 		const response = await fetch(`http://localhost:8080/adm/orders/itens/delivery?${params}`, {
 			method: "GET",
@@ -189,6 +199,8 @@ async function loadSeparationOrders() {
 
 		const data = await response.json();
 		const orders = Array.isArray(data) ? data : Array.isArray(data?.content) ? data.content : [];
+		totalPages = window.getPageCount(data, orders, currentPage, PAGE_SIZE);
+		totalItems = window.getItemCount(data);
 		renderOrders(orders);
 	} catch (error) {
 		console.error("Error loading separation orders:", error);
@@ -198,6 +210,7 @@ async function loadSeparationOrders() {
 		if (totalOrdersElement) {
 			totalOrdersElement.innerHTML = "<p>Total Separation: 0</p>";
 		}
+		paginationElement?.replaceChildren();
 	}
 }
 

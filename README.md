@@ -12,6 +12,7 @@ Este projeto oferece uma interface para:
 - ativação/desativação de produtos
 - alteração de preço de venda
 - listagem e acompanhamento de pedidos
+- paginação nas listagens, com até 50 itens por página
 - movimentação de pedidos entre status (separação, trânsito, entrega)
 - cadastro e listagem de clientes
 - dashboard de vendas e indicadores

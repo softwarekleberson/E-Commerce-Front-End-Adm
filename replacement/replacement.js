@@ -1,4 +1,6 @@
 const API_URL = 'http://localhost:8080/adm/replacement';
+const PAGE_SIZE = 50;
+let currentPage = 0;
 
 // Função para obter o token salvo no navegador
 function getAuthHeader() {
@@ -10,9 +12,9 @@ document.addEventListener('DOMContentLoaded', () => {
     fetchReplacements();
 });
 
-async function fetchReplacements(page = 0, size = 10) {
+async function fetchReplacements(page = currentPage) {
     try {
-        const response = await fetch(`${API_URL}?page=${page}&size=${size}`, {
+        const response = await fetch(`${API_URL}?page=${page}&size=${PAGE_SIZE}`, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -29,11 +31,22 @@ async function fetchReplacements(page = 0, size = 10) {
         if (!response.ok) throw new Error('Falha ao carregar as solicitações.');
 
         const pageData = await response.json();
-        const replacements = pageData.content || pageData.data || pageData;
+        const replacements = Array.isArray(pageData) ? pageData :
+            Array.isArray(pageData.content) ? pageData.content :
+                Array.isArray(pageData.data) ? pageData.data : [];
+        currentPage = page;
 
         renderTable(replacements);
+        window.renderPagination(
+            document.getElementById('pagination'),
+            currentPage,
+            window.getPageCount(pageData, replacements, currentPage, PAGE_SIZE),
+            fetchReplacements,
+            window.getItemCount(pageData)
+        );
     } catch (error) {
         console.error('Erro ao buscar substituições:', error);
+        document.getElementById('pagination')?.replaceChildren();
     }
 }
 
