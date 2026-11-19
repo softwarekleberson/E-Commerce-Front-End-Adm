@@ -65,7 +65,6 @@
                 <td><span class="stock-pill${empty ? " empty" : ""}">${escapeHtml(row.available)}</span></td>
                 <td>${escapeHtml(row.total)}</td>
                 <td>${escapeHtml(row.supplier)}</td>
-                <td>${escapeHtml(row.quality)}</td>
             </tr>`;
         }).join("");
     }
