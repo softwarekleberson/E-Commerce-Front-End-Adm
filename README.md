@@ -126,6 +126,14 @@ O script `import_products.py` lê as abas `tb_product`, `tb_book`, `tb_toy`, `tb
 
 Também é possível iniciar a rotina pelo painel: abra `Import Products`, selecione a planilha `.xlsx`, confira a prévia e informe o e-mail e a senha do administrador para autenticar. A leitura do Excel usa SheetJS carregado do CDN jsDelivr, portanto essa tela precisa de acesso à internet. As credenciais são enviadas diretamente à API de login; a senha não é salva no navegador e o token dessa operação não é gravado no `localStorage`. Em caso de falha durante a criação, confira os registros na API antes de tentar novamente, pois parte da importação pode já ter sido concluída.
 
+O teste Playwright `tests/import-products/import-products.spec.js` importa `produtos.xlsx` pela tela e cria os produtos e estoques na API. Para evitar uma importação acidental, ele só roda quando habilitado explicitamente:
+
+```bash
+IMPORT_PRODUCTS_CONFIRM=IMPORT npx playwright test tests/import-products/import-products.spec.js
+```
+
+Configure `ADMIN_EMAIL` e `ADMIN_PASSWORD` no ambiente ou no `.env`. A planilha contém 99 produtos; execute esse teste apenas uma vez para a API desejada. Ele requer o backend em `http://localhost:8080` e acesso ao CDN jsDelivr.
+
 1. Deixe o backend disponível em `http://localhost:8080` ou defina `API_BASE_URL` com a URL da API.
 2. Instale o leitor de planilhas, caso necessário: `python -m pip install openpyxl`.
 3. Execute `python import_products.py /caminho/para/produtos.xlsx` (sem argumento, o script procura `../produtos.xlsx`).
